@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -12,7 +13,10 @@ import 'package:multiverse_explorers/features/findings/domain/entities/field_fin
 import 'package:multiverse_explorers/features/findings/domain/repositories/finding_repository.dart';
 import 'package:multiverse_explorers/features/findings/presentation/providers/findings_di_providers.dart';
 import 'package:multiverse_explorers/features/findings/presentation/screens/create_finding_screen.dart';
+import 'package:multiverse_explorers/features/findings/presentation/screens/finding_detail_screen.dart';
 import 'package:multiverse_explorers/features/findings/presentation/screens/findings_screen.dart';
+import 'package:multiverse_explorers/features/findings/presentation/widgets/character_picker_sheet.dart';
+import 'package:multiverse_explorers/features/findings/presentation/widgets/finding_location_preview.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class _FakeAuthNotifier extends AuthNotifier {
@@ -121,10 +125,16 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            authNotifierProvider.overrideWith(() => _FakeAuthNotifier('5511111111')),
+            authNotifierProvider.overrideWith(
+              () => _FakeAuthNotifier('5511111111'),
+            ),
             findingRepositoryProvider.overrideWithValue(repo),
-            locationServiceProvider.overrideWithValue(LocationService(adapter: locAdapter)),
-            mediaServiceProvider.overrideWithValue(MediaService(adapter: mediaAdapter)),
+            locationServiceProvider.overrideWithValue(
+              LocationService(adapter: locAdapter),
+            ),
+            mediaServiceProvider.overrideWithValue(
+              MediaService(adapter: mediaAdapter),
+            ),
           ],
           child: const MaterialApp(
             home: CreateFindingScreen(character: _sampleCharacter),
@@ -159,7 +169,10 @@ void main() {
 
       expect(repo.items.length, 1);
       expect(repo.items.first.userPhone, '5511111111');
-      expect(repo.items.first.locationStatus, FindingLocationStatus.serviceDisabled);
+      expect(
+        repo.items.first.locationStatus,
+        FindingLocationStatus.serviceDisabled,
+      );
       expect(repo.items.first.photoStatus, FindingPhotoStatus.cancelled);
       expect(repo.items.first.notes, 'Avistamiento en túnel sin señal GPS');
     },
@@ -178,10 +191,16 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            authNotifierProvider.overrideWith(() => _FakeAuthNotifier('5522222222')),
+            authNotifierProvider.overrideWith(
+              () => _FakeAuthNotifier('5522222222'),
+            ),
             findingRepositoryProvider.overrideWithValue(repo),
-            locationServiceProvider.overrideWithValue(LocationService(adapter: locAdapter)),
-            mediaServiceProvider.overrideWithValue(MediaService(adapter: mediaAdapter)),
+            locationServiceProvider.overrideWithValue(
+              LocationService(adapter: locAdapter),
+            ),
+            mediaServiceProvider.overrideWithValue(
+              MediaService(adapter: mediaAdapter),
+            ),
           ],
           child: const MaterialApp(
             home: CreateFindingScreen(character: _sampleCharacter),
@@ -245,7 +264,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            authNotifierProvider.overrideWith(() => _FakeAuthNotifier('5511111111')),
+            authNotifierProvider.overrideWith(
+              () => _FakeAuthNotifier('5511111111'),
+            ),
             findingRepositoryProvider.overrideWithValue(repo),
           ],
           child: const MaterialApp(home: FindingsScreen()),
@@ -254,10 +275,125 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Espacio de trabajo celular: 5511111111'), findsOneWidget);
+      expect(
+        find.text('Espacio de trabajo celular: 5511111111'),
+        findsOneWidget,
+      );
       expect(find.text('Rick Sanchez'), findsOneWidget);
       expect(find.text('19.4326, -99.1332'), findsOneWidget);
       expect(find.text('Morty Smith'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'CharacterPickerSheet muestra máximo 10 tarjetas y filtra personajes desde el buscador',
+    (WidgetTester tester) async {
+      final characters = List.generate(
+        15,
+        (i) => Character(
+          id: i + 1,
+          name: i == 13 ? 'Personaje Objetivo 14' : 'Explorador ${i + 1}',
+          status: 'Alive',
+          species: 'Human',
+          type: '',
+          gender: 'Male',
+          originName: 'Earth (C-137)',
+          locationName: 'Earth',
+          image: '',
+          episodeCount: 10,
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CharacterPickerSheet(characters: characters),
+          ),
+        ),
+      );
+
+      // ListView.builder solo renderiza los visibles en viewport, validamos el indicador y conteo <= 10
+      expect(find.text('Mostrando 10 de 15'), findsOneWidget);
+      expect(find.text('Personaje Objetivo 14'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'Objetivo 14');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Card), findsOneWidget);
+      expect(find.text('Personaje Objetivo 14'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'FindingLocationPreview alterna entre Coord y Mapa OpenStreetMap',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Padding(
+                padding: EdgeInsets.all(16),
+                child: FindingLocationPreview(
+                  latitude: 19.496682,
+                  longitude: -99.226805,
+                  accuracy: 14,
+                  statusColor: Colors.green,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Coord'), findsOneWidget);
+      expect(find.text('Mapa'), findsOneWidget);
+      expect(find.text('Latitud: 19.496682'), findsOneWidget);
+      expect(find.text('Longitud: -99.226805'), findsOneWidget);
+      expect(find.byType(FlutterMap), findsNothing);
+
+      await tester.tap(find.text('Mapa'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.text('Latitud: 19.496682'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'FindingDetailScreen ordena personaje, GPS capturado, Evidencia y Observaciones de Campo',
+    (WidgetTester tester) async {
+      final finding = FieldFinding(
+        id: 'detail-1',
+        userPhone: '5511111111',
+        characterId: 1,
+        characterName: 'Rick Sanchez',
+        characterStatus: 'Alive',
+        characterSpecies: 'Human',
+        characterImage: '',
+        notes: 'Observación de prueba',
+        latitude: 19.4326,
+        longitude: -99.1332,
+        accuracy: 10,
+        locationStatus: FindingLocationStatus.captured,
+        photoStatus: FindingPhotoStatus.none,
+        createdAt: DateTime(2026, 12, 4, 13, 15),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(home: FindingDetailScreen(finding: finding)),
+        ),
+      );
+
+      final charY = tester.getTopLeft(find.text('Human • Alive')).dy;
+      final gpsY = tester.getTopLeft(find.text('GPS capturado')).dy;
+      final evidenceY = tester.getTopLeft(find.text('Evidencia')).dy;
+      final notesY = tester.getTopLeft(find.text('Observaciones de Campo')).dy;
+
+      expect(charY, lessThan(gpsY));
+      expect(gpsY, lessThan(evidenceY));
+      expect(evidenceY, lessThan(notesY));
     },
   );
 }

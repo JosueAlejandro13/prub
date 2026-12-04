@@ -94,7 +94,7 @@
 
 | Tarea | Prioridad | Estimación |
 | :--- | :---: | :---: |
-| **Dependencias y permisos mínimos Android/iOS** (`geolocator`, `image_picker`, `permission_handler`, `path_provider`) | Alta | 0.75 h |
+| **Dependencias y permisos mínimos Android/iOS** (`geolocator`, `flutter_map`, `latlong2`, `image_picker`, `permission_handler`, `path_provider`) | Alta | 0.75 h |
 | **Migración SQLite v4 (`field_findings`) y copia persistente de fotografías** | Alta | 1.50 h |
 | **Servicios de ubicación, cámara/galería y motor de contingencias** | Alta | 1.50 h |
 | **UI de registro, historial y detalle de hallazgos + observador de ciclo de vida** | Alta | 1.75 h |
@@ -106,24 +106,30 @@
 ## 4. Bitácora de Desarrollo (Fase 2)
 
 ### 4.1 Tareas Realizadas
-1. **Configuración de paquetes y permisos mínimos:** Se agregaron `geolocator`, `image_picker`, `permission_handler` y `path_provider` en `pubspec.yaml`. En `AndroidManifest.xml` se declararon únicamente `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` y `CAMERA` (con `required="false"`), evitando permisos de ubicación en segundo plano o almacenamiento amplio innecesario.
+1. **Configuración de paquetes y permisos mínimos:** Se agregaron `geolocator`, `flutter_map`, `latlong2`, `image_picker`, `permission_handler` y `path_provider` en `pubspec.yaml`. En `AndroidManifest.xml` se declararon únicamente `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` y `CAMERA` (con `required="false"`), evitando permisos de ubicación en segundo plano o almacenamiento amplio innecesario.
 2. **Persistencia multi-inquilino en SQLite (v4) y almacenamiento de fotos:**
    - Se creó la tabla `field_findings` en `DatabaseHelper` con índice `idx_field_findings_user_created` y partición estricta por `user_phone`.
    - Se implementó `FindingPhotoStorageService` para copiar cada foto capturada o elegida hacia `ApplicationDocumentsDirectory/findings/<user_phone>/`, evitando pérdida al reiniciar o al limpiarse la caché del sistema operativo.
 3. **Servicios desacoplados con contingencias:**
    - `LocationService` (`LocationPlatformAdapter`): verifica GPS activo antes de pedir permiso, distingue `denied` vs `permanentlyDenied`, aplica `timeout` de 12 s con respaldo a `getLastKnownPosition()` y expone accesos a Ajustes.
    - `MediaService` (`MediaPlatformAdapter`): solicita permiso de cámara solo al presionar **Tomar foto**, usa el selector nativo del sistema para **Galería** y maneja cancelaciones (`null`) y `PlatformException` sin cierres inesperados.
-4. **Interfaz de campo y ciclo de vida:**
-   - `CreateFindingScreen`: captura inicial al entrar, botones de contingencia ("Activar ubicación", "Abrir Ajustes", "Reintentar GPS"), selección entre cámara y galería, guardado permitido aun bajo contingencias (registrando `location_status` y `photo_status`), y `WidgetsBindingObserver` para re-evaluar permisos automáticamente al regresar de Ajustes (`AppLifecycleState.resumed`).
-   - `FindingsScreen` y `FindingDetailScreen`: nueva pestaña **Hallazgos** en `HomeScreen` con selector offline de personajes (desde misiones guardadas y caché local), vista de fotografía local (`Image.file`) y borrado seguro restringido al investigador activo.
+4. **Interfaz de campo, mapa OpenStreetMap, login OTP y ciclo de vida:**
+   - `CreateFindingScreen`: captura inicial al entrar, botones de contingencia ("Activar ubicación", "Abrir Ajustes", "Reintentar GPS"), botones verdes de **Tomar foto** y **Galería**, guardado permitido aun bajo contingencias (registrando `location_status` y `photo_status`), y `WidgetsBindingObserver` para re-evaluar permisos automáticamente al regresar de Ajustes (`AppLifecycleState.resumed`).
+   - `FindingLocationPreview`: selector compacto tipo píldora verde **Coord | Mapa** que alterna entre coordenadas textuales y un mapa interactivo **OpenStreetMap** (`FlutterMap`) con marcador, botón de re-centrado y aviso no bloqueante cuando no hay conexión.
+   - `FindingsScreen` y `CharacterPickerSheet`: nueva pestaña **Hallazgos** en `HomeScreen` con selector modal en tarjetas con imagen, buscador superior derecho y límite de 10 resultados visibles (alimentado offline desde misiones guardadas y caché local).
+   - `FindingDetailScreen`: presenta en orden la tarjeta del personaje, el bloque de GPS capturado (`Coord | Mapa`), la tarjeta **Evidencia** (`Image.file`) y **Observaciones de Campo**, más eliminación restringida al investigador activo.
+   - `LoginScreen` (paso 2): rediseñado como vista **Verificar Código** con logo centrado, 4 cajas OTP individuales, contador de reenvío (`40s`) con overlay de carga y retorno con el botón atrás del sistema (`PopScope`).
    - Integración directa en `CharacterDetailScreen` mediante el botón **REGISTRAR HALLAZGO EN CAMPO**.
 
 ### 4.2 Decisiones Técnicas Clave
 * **Snapshot del personaje en `field_findings`:** Guardar `character_name`, `character_status`, `character_species` y `character_image` junto al hallazgo garantiza que el reporte se muestre íntegro tras reiniciar sin internet, incluso si la caché general cambia.
+* **OpenStreetMap con `flutter_map` en lugar de SDK propietario:** Permite mostrar la ubicación en mapa directamente dentro de las tarjetas sin requerir llaves de API ni configuración nativa extra, conservando el marcador y las coordenadas visibles aun sin internet.
 * **Degradación elegante sin bloqueo:** Si el GPS está desactivado o el permiso de cámara/ubicación fue rechazado, el investigador recibe orientación clara y puede seguir guardando el hallazgo registrando el motivo de contingencia.
 * **Adaptadores inyectables en servicios:** Desacoplar `Geolocator` y `ImagePicker`/`Permission` detrás de interfaces permitió cubrir todos los escenarios de error, timeout y denegación mediante pruebas automatizadas reproducibles.
 
 ### 4.3 Dificultades y Soluciones
+* **Dificultad:** `permission_handler_android 14.1.1` (incluido con `permission_handler ^13.0.2`) exigía compilar contra Android SDK 37 (`android-37`), generando fallo de compilación en entornos con SDK 34–36.
+  * **Solución:** Se fijó `permission_handler: ^12.0.1` (`12.0.3` / `permission_handler_android 13.0.1`), logrando compatibilidad total y compilación limpia del APK release.
 * **Dificultad:** Las rutas devueltas por cámara o selector de archivos pueden apuntar a directorios temporales de caché que el sistema operativo borra tras reinicios.
   * **Solución:** `FindingRepositoryImpl` delega en `FindingPhotoStorageService` para copiar la imagen al directorio privado de documentos de la aplicación antes de guardar la ruta en SQLite, y elimina el archivo cuando el investigador borra su hallazgo.
 * **Dificultad:** Si el investigador habilita permisos o activa el GPS en Ajustes del sistema y regresa a la app, la pantalla anterior quedaba con el mensaje viejo.
@@ -150,10 +156,15 @@
   * `TimeoutException` con fallback a `getLastKnownPosition()` y estado `unavailable` sin caché.
   * Re-verificación de cambio de permiso al volver de Ajustes (`checkAccessState()`).
   * Cancelación en cámara y en galería (`MediaOutcome.cancelled`) y captura de `PlatformException` sin cierres inesperados.
-* **Pruebas de flujo UI (`test/widget/findings_flow_test.dart`):**
+* **Pruebas de flujo UI (`test/widget/findings_flow_test.dart` y `test/widget/login_flow_test.dart`):**
   * Guardado completo en `CreateFindingScreen` bajo GPS desactivado y cancelación de cámara.
   * Visualización de accesos a Ajustes ante permisos bloqueados permanentemente.
   * Aislamiento visual por investigador en `FindingsScreen`.
+  * Selector `CharacterPickerSheet` con límite de 10 tarjetas y filtrado desde el buscador.
+  * Alternancia **Coord | Mapa** en `FindingLocationPreview` renderizando `FlutterMap`.
+  * Orden de secciones en `FindingDetailScreen` (personaje, GPS capturado, Evidencia y Observaciones de Campo).
+  * Flujo de `LoginScreen` paso 2 (**Verificar Código**) con 4 cajas OTP, contador de reenvío y overlay de carga.
+  * Total de suite automatizada: **39 pruebas pasando** (`flutter test`).
 
 ### 5.2 Matriz de Verificación en Dispositivo / Emulador Android
 1. **Permisos aceptados:** Al abrir "Registrar hallazgo en campo" por primera vez, aceptar ubicación y luego pulsar "Tomar foto" aceptando cámara -> captura latitud/longitud real, precisión y fotografía persistida.

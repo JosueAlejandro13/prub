@@ -10,6 +10,7 @@ import '../../../characters/presentation/providers/character_list_provider.dart'
 import '../../../characters/presentation/providers/saved_characters_provider.dart';
 import '../../domain/entities/field_finding.dart';
 import '../providers/findings_provider.dart';
+import '../widgets/character_picker_sheet.dart';
 import '../widgets/finding_formatters.dart';
 import 'create_finding_screen.dart';
 import 'finding_detail_screen.dart';
@@ -18,10 +19,15 @@ import 'finding_detail_screen.dart';
 class FindingsScreen extends ConsumerWidget {
   const FindingsScreen({super.key});
 
-  Future<void> _openCharacterPickerForFinding(BuildContext context, WidgetRef ref) async {
+  Future<void> _openCharacterPickerForFinding(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final saved = ref.read(savedCharactersProvider);
     final loaded = ref.read(characterListProvider).characters;
-    final cached = await ref.read(characterLocalDataSourceProvider).getCachedCharacters();
+    final cached = await ref
+        .read(characterLocalDataSourceProvider)
+        .getCachedCharacters();
 
     final Map<int, Character> availableMap = {};
     for (final c in [...saved, ...loaded, ...cached]) {
@@ -45,60 +51,7 @@ class FindingsScreen extends ConsumerWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.65,
-        minChildSize: 0.4,
-        maxChildSize: 0.9,
-        expand: false,
-        builder: (_, controller) => Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Selecciona un personaje',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textColor(ctx),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(ctx).pop(),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: ListView.separated(
-                controller: controller,
-                itemCount: available.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (_, index) {
-                  final char = available[index];
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: AppTheme.surfaceColor(ctx),
-                      child: const Icon(Icons.person_search_rounded, color: AppTheme.primaryGreen),
-                    ),
-                    title: Text(
-                      char.name,
-                      style: TextStyle(fontWeight: FontWeight.w600, color: AppTheme.textColor(ctx)),
-                    ),
-                    subtitle: Text('${char.species} • ${char.status}'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(ctx).pop(char),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => CharacterPickerSheet(characters: available),
     );
 
     if (selected != null && context.mounted) {
@@ -120,13 +73,6 @@ class FindingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hallazgos en Campo'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_location_alt_rounded),
-            tooltip: 'Nuevo hallazgo',
-            onPressed: () => _openCharacterPickerForFinding(context, ref),
-          ),
-        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(28),
           child: Padding(
@@ -165,7 +111,11 @@ class FindingsScreen extends ConsumerWidget {
                         color: AppTheme.surfaceColor(context),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.explore_off_outlined, size: 56, color: AppTheme.textMuted),
+                      child: const Icon(
+                        Icons.explore_off_outlined,
+                        size: 56,
+                        color: AppTheme.textMuted,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     Text(
@@ -181,17 +131,30 @@ class FindingsScreen extends ConsumerWidget {
                     Text(
                       'Abre cualquier personaje o toca el botón inferior para documentar ubicación real y fotografía sin depender de internet.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: AppTheme.subtextColor(context), height: 1.4),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppTheme.subtextColor(context),
+                        height: 1.4,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     ElevatedButton.icon(
-                      onPressed: () => _openCharacterPickerForFinding(context, ref),
-                      icon: const Icon(Icons.add_location_alt_rounded, color: Colors.white),
+                      onPressed: () =>
+                          _openCharacterPickerForFinding(context, ref),
+                      icon: const Icon(
+                        Icons.add_location_alt_rounded,
+                        color: Colors.white,
+                      ),
                       label: const Text(
                         'Registrar primer hallazgo',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGreen),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryGreen,
+                      ),
                     ),
                   ],
                 ),
@@ -235,7 +198,10 @@ class _FindingListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locColor = FindingFormatters.locationColor(finding.locationStatus, context);
+    final locColor = FindingFormatters.locationColor(
+      finding.locationStatus,
+      context,
+    );
     final hasFile = finding.hasPhoto && File(finding.photoPath!).existsSync();
 
     return Card(
@@ -278,38 +244,60 @@ class _FindingListCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       FindingFormatters.formatDateTime(finding.createdAt),
-                      style: TextStyle(fontSize: 12, color: AppTheme.subtextColor(context)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.subtextColor(context),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        Icon(FindingFormatters.locationIcon(finding.locationStatus), size: 14, color: locColor),
+                        Icon(
+                          FindingFormatters.locationIcon(
+                            finding.locationStatus,
+                          ),
+                          size: 14,
+                          color: locColor,
+                        ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             finding.hasCoordinates
                                 ? '${finding.latitude!.toStringAsFixed(4)}, ${finding.longitude!.toStringAsFixed(4)}'
-                                : FindingFormatters.locationLabel(finding.locationStatus),
+                                : FindingFormatters.locationLabel(
+                                    finding.locationStatus,
+                                  ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, color: locColor, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: locColor,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    if (finding.notes != null && finding.notes!.trim().isNotEmpty) ...[
+                    if (finding.notes != null &&
+                        finding.notes!.trim().isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
                         finding.notes!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: AppTheme.subtextColor(context)),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.subtextColor(context),
+                        ),
                       ),
                     ],
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppTheme.textMuted,
+              ),
             ],
           ),
         ),
@@ -320,7 +308,10 @@ class _FindingListCard extends StatelessWidget {
   Widget _photoFallback(BuildContext context) {
     return Container(
       color: AppTheme.surfaceColor(context),
-      child: const Icon(Icons.photo_camera_back_outlined, color: AppTheme.textMuted),
+      child: const Icon(
+        Icons.photo_camera_back_outlined,
+        color: AppTheme.textMuted,
+      ),
     );
   }
 }

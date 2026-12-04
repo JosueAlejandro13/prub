@@ -18,7 +18,7 @@ Aplicación móvil desarrollada en **Flutter & Dart** para la resolución del re
 * **Base de Datos Local:** `sqflite` + `path` + `sqflite_common_ffi` (para testing)
 * **Consumo de API:** `dio`
 * **Caché de Imágenes:** `cached_network_image`
-* **Ubicación, Evidencia y Permisos (Fase 2):** `geolocator`, `image_picker`, `permission_handler`, `path_provider`
+* **Ubicación, Mapas, Evidencia y Permisos (Fase 2):** `geolocator`, `flutter_map`, `latlong2`, `image_picker`, `permission_handler`, `path_provider`
 * **Detección de Conectividad:** `connectivity_plus`
 * **Notificaciones Flotantes:** `top_snackbar_flutter` (Píldoras adaptativas estilo Apple)
 * **Criptografía:** `crypto` (sha256 para tokens de sesión)
@@ -58,9 +58,9 @@ lib/
 ## Características Principales
 
 1. **Identificación por Celular (Multi-usuario):**
-   * El acceso requiere el número celular del investigador (con código simulado `1234`).
+   * Flujo en dos pasos: ingreso de número celular y pantalla dedicada **Verificar Código** con 4 cajas OTP, contador de reenvío (`40s`) y overlay de carga al reenviar.
    * El token y número en sesión se guardan de forma encriptada en `flutter_secure_storage`.
-   * Permite cerrar sesión y cambiar de investigador sin mezclar misiones ni personajes guardados.
+   * Permite cerrar sesión y cambiar de investigador sin mezclar misiones, personajes guardados ni hallazgos.
 2. **Aislamiento en Base de Datos Local SQLite:**
    * Las misiones se almacenan en SQLite con la clave de partición `user_phone`.
    * Cuando el investigador A guarda un personaje con notas, el investigador B no lo ve en su sesión.
@@ -82,20 +82,22 @@ lib/
    * Conmutador dinámico de Tema Claro / Tema Oscuro.
 8. **Registro de Hallazgos en Campo (Fase 2):**
    * Captura de ubicación real del dispositivo (latitud, longitud y precisión) al documentar un hallazgo vinculado a un personaje.
+   * Selector compacto **Coord | Mapa** con visualización interactiva en **OpenStreetMap** (`flutter_map`) tanto al registrar como en el detalle del hallazgo, manteniendo el marcador y coordenadas en modo offline.
    * Evidencia fotográfica tomada desde cámara o seleccionada de la galería, copiada al almacenamiento interno de la app para sobrevivir a reinicios sin internet.
    * Manejo integral de contingencias: permisos denegados temporal o permanentemente, ubicación del dispositivo apagada, cambios de permisos en Ajustes al volver a la app y cancelaciones de cámara/galería sin cierres inesperados.
-   * Historial de hallazgos en pestaña dedicada **Hallazgos** aislado por número celular del investigador.
+   * Historial de hallazgos en pestaña dedicada **Hallazgos** aislado por número celular del investigador, con selector en tarjetas con imagen, buscador y límite de 10 resultados visibles (`CharacterPickerSheet`).
 9. **Pruebas Automatizadas Rigurosas:**
-   * Suite de pruebas unitarias y de widget que validan serialización, fallback offline, aislamiento multi-inquilino en SQLite (`sqflite_common_ffi`), servicios de ubicación/cámara y flujo completo de hallazgos bajo contingencias.
+   * Suite de 39 pruebas unitarias y de widget que validan serialización, fallback offline, aislamiento multi-inquilino en SQLite (`sqflite_common_ffi`), servicios de ubicación/cámara, flujo de login OTP y flujo completo de hallazgos bajo contingencias.
 
 ---
 
 ## Cómo Probar la Funcionalidad de Fase 2
 
-1. **Registro normal (con permisos concedidos):**
-   * Inicia sesión con un número celular (ej. `5511111111`, código `1234`).
-   * Abre cualquier personaje y pulsa **REGISTRAR HALLAZGO EN CAMPO** (o entra a la pestaña **Hallazgos** y toca **Nuevo hallazgo**).
-   * Concede el permiso de ubicación al solicitarlo, adjunta una fotografía con **Tomar foto** o **Galería**, agrega observaciones y guarda.
+1. **Registro normal (con permisos concedidos) y Mapa OpenStreetMap:**
+   * Inicia sesión con un número celular (ej. `5511111111`), verifica el código OTP (`1234`) en las 4 cajas (puedes probar esperar el contador de reenvío).
+   * Abre cualquier personaje y pulsa **REGISTRAR HALLAZGO EN CAMPO** (o entra a la pestaña **Hallazgos**, toca **Nuevo hallazgo** y busca en el selector de tarjetas).
+   * Concede el permiso de ubicación al solicitarlo y alterna entre **Coord** y **Mapa** para visualizar el pin en OpenStreetMap.
+   * Adjunta una fotografía con **Tomar foto** o **Galería**, agrega observaciones y guarda; al abrir el registro verás en orden: tarjeta del personaje, GPS capturado (`Coord | Mapa`), Evidencia y Observaciones de Campo.
 2. **Permisos denegados y cambio en Ajustes:**
    * Rechaza el permiso de ubicación o cámara; verifica que la app informa el estado sin cerrarse, ofrece reintentar y permite guardar bajo contingencia.
    * Si el permiso queda bloqueado permanentemente, pulsa **Abrir Ajustes**, habilita el permiso en Android y vuelve a la app: el estado se actualizará automáticamente.

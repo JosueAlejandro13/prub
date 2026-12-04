@@ -13,6 +13,7 @@ import '../../domain/entities/field_finding.dart';
 import '../providers/findings_di_providers.dart';
 import '../providers/findings_provider.dart';
 import '../widgets/finding_formatters.dart';
+import '../widgets/finding_location_preview.dart';
 
 /// Pantalla para documentar un hallazgo en campo con ubicación real y evidencia fotográfica
 class CreateFindingScreen extends ConsumerStatefulWidget {
@@ -370,53 +371,12 @@ class _CreateFindingScreenState extends ConsumerState<CreateFindingScreen>
                 ),
               )
             else if (loc != null && loc.hasCoordinates)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: statusColor.withValues(alpha: 0.3)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(FindingFormatters.locationIcon(status), color: statusColor, size: 18),
-                            const SizedBox(width: 6),
-                            Text(
-                              loc.isFromCache
-                                  ? 'Última ubicación conocida'
-                                  : 'Coordenadas capturadas',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: statusColor,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Latitud: ${loc.latitude!.toStringAsFixed(6)}',
-                          style: TextStyle(color: AppTheme.textColor(context), fontSize: 13),
-                        ),
-                        Text(
-                          'Longitud: ${loc.longitude!.toStringAsFixed(6)}',
-                          style: TextStyle(color: AppTheme.textColor(context), fontSize: 13),
-                        ),
-                        if (loc.accuracy != null)
-                          Text(
-                            'Precisión aprox.: ±${loc.accuracy!.toStringAsFixed(0)} m',
-                            style: TextStyle(color: AppTheme.subtextColor(context), fontSize: 12),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+              FindingLocationPreview(
+                latitude: loc.latitude!,
+                longitude: loc.longitude!,
+                accuracy: loc.accuracy,
+                isFromCache: loc.isFromCache,
+                statusColor: statusColor,
               )
             else
               Column(
@@ -610,6 +570,10 @@ class _CreateFindingScreenState extends ConsumerState<CreateFindingScreen>
                     onPressed: _isPickingMedia ? null : _handleCameraCapture,
                     icon: const Icon(Icons.camera_alt_rounded, size: 18),
                     label: const Text('Tomar foto'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: accentColor,
+                      side: BorderSide(color: accentColor),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -618,6 +582,10 @@ class _CreateFindingScreenState extends ConsumerState<CreateFindingScreen>
                     onPressed: _isPickingMedia ? null : _handleGalleryPick,
                     icon: const Icon(Icons.photo_library_rounded, size: 18),
                     label: const Text('Galería'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: accentColor,
+                      side: BorderSide(color: accentColor),
+                    ),
                   ),
                 ),
               ],

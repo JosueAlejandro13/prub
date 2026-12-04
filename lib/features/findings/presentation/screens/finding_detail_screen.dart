@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../domain/entities/field_finding.dart';
 import '../providers/findings_provider.dart';
 import '../widgets/finding_formatters.dart';
+import '../widgets/finding_location_preview.dart';
 
 /// Pantalla de detalle completo de un hallazgo en campo almacenado localmente
 class FindingDetailScreen extends ConsumerWidget {
@@ -65,38 +66,6 @@ class FindingDetailScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (hasLocalPhoto)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: SizedBox(
-                  height: 260,
-                  child: Image.file(
-                    File(finding.photoPath!),
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              )
-            else
-              Container(
-                height: 160,
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceColor(context),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderColor(context)),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.image_not_supported_outlined, size: 48, color: AppTheme.textMuted),
-                    const SizedBox(height: 8),
-                    Text(
-                      FindingFormatters.photoLabel(finding.photoStatus),
-                      style: TextStyle(color: AppTheme.subtextColor(context), fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 16),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -165,15 +134,80 @@ class FindingDetailScreen extends ConsumerWidget {
                       ],
                     ),
                     Divider(color: AppTheme.borderColor(context), height: 20),
-                    if (finding.hasCoordinates) ...[
-                      _infoRow(context, 'Latitud', finding.latitude!.toStringAsFixed(6)),
-                      _infoRow(context, 'Longitud', finding.longitude!.toStringAsFixed(6)),
-                      if (finding.accuracy != null)
-                        _infoRow(context, 'Precisión', '±${finding.accuracy!.toStringAsFixed(0)} m'),
-                    ] else
+                    if (finding.hasCoordinates)
+                      FindingLocationPreview(
+                        latitude: finding.latitude!,
+                        longitude: finding.longitude!,
+                        accuracy: finding.accuracy,
+                        statusColor: locColor,
+                      )
+                    else
                       Text(
                         'Este hallazgo se guardó bajo contingencia sin coordenadas GPS.',
                         style: TextStyle(color: AppTheme.subtextColor(context), fontSize: 13),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.photo_camera_rounded,
+                          size: 20,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppTheme.portalGreen
+                              : AppTheme.primaryGreen,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Evidencia',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: AppTheme.textColor(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Divider(color: AppTheme.borderColor(context), height: 18),
+                    if (hasLocalPhoto)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          height: 240,
+                          child: Image.file(
+                            File(finding.photoPath!),
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        height: 140,
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceColor(context),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppTheme.borderColor(context)),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.image_not_supported_outlined, size: 42, color: AppTheme.textMuted),
+                            const SizedBox(height: 8),
+                            Text(
+                              FindingFormatters.photoLabel(finding.photoStatus),
+                              style: TextStyle(color: AppTheme.subtextColor(context), fontSize: 13),
+                            ),
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -211,26 +245,6 @@ class FindingDetailScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _infoRow(BuildContext context, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(color: AppTheme.subtextColor(context), fontSize: 13)),
-          Text(
-            value,
-            style: TextStyle(
-              color: AppTheme.textColor(context),
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-        ],
       ),
     );
   }
