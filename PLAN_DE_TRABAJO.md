@@ -81,7 +81,7 @@
 
 ### 3.1 Problemas Identificados en la Fase 2
 1. **Ausencia de georreferencia y evidencia fotográfica por hallazgo:** Los investigadores podían guardar personajes con notas generales, pero no documentar dónde ni cuándo ocurrió cada encuentro en campo con fotografía real.
-2. **Restricciones y estados cambiantes del dispositivo:** El acceso a ubicación o cámara puede ser denegado temporal o permanentemente, los servicios GPS pueden estar apagados o cambiar mientras la app está en segundo plano, y el usuario puede cancelar cámara o galería en cualquier momento.
+2. **Restricciones y estados cambiantes del dispositivo:** El acceso a ubicación o cámara puede ser denegado temporal o permanentemente, los servicios GPS pueden estar apagados o cambiar mientras la app está en segundo plano, y el usuario puede cancelar la cámara o galería en cualquier momento.
 3. **Volatilidad de archivos temporales y desconexión prolongada:** Las fotos capturadas o seleccionadas desde caché temporal pueden eliminarse al reiniciar; además, en expediciones sin red los hallazgos deben seguir disponibles y estrictamente aislados por investigador en dispositivos compartidos.
 
 ### 3.2 Matriz de Tareas, Prioridad y Estimación (Fase 2)
