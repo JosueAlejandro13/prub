@@ -131,8 +131,6 @@
 
 ### 4.4 Pendientes y Mejoras Futuras (Fase 2)
 * **Sincronización remota de hallazgos y evidencias:** Subir hallazgos locales a un backend cuando exista conectividad y API de servidor.
-* **Compresión/miniaturas dedicadas:** Generar thumbnails separados si el volumen de fotografías de campo crece considerablemente.
-
 ---
 
 ## 5. Pruebas Realizadas (Fase 2)
