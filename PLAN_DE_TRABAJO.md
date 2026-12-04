@@ -88,12 +88,12 @@
 
 | Tarea | Prioridad | Estimación |
 | :--- | :---: | :---: |
-| **Dependencias y permisos mínimos** (`geolocator`, `flutter_map`, `latlong2`, `image_picker`, `permission_handler`, `path_provider`) | Alta | 0.75 h |
-| **Migración SQLite v4 (`field_findings`) y copia persistente de fotografías** | Alta | 1.50 h |
-| **Servicios de ubicación, cámara/galería y motor de contingencias** | Alta | 1.50 h |
-| **UI de registro, historial y detalle de hallazgos + observador de ciclo de vida** | Alta | 1.75 h |
-| **Pruebas automatizadas (unitarias + widget), documentación y APK release** | Alta | 1.50 h |
-| **Total Estimado Fase 2** | | **7.00 h** |
+| **Dependencias y permisos mínimos** (`geolocator`, `flutter_map`, `latlong2`, `image_picker`, `permission_handler`, `path_provider`) | Alta | 0.50 h |
+| **Migración SQLite v4 (`field_findings`) y copia persistente de fotografías** | Alta | 1.00 h |
+| **Servicios de ubicación, cámara/galería y motor de contingencias** | Alta | 1.25 h |
+| **UI de registro, historial y detalle de hallazgos + observador de ciclo de vida** | Alta | 1.25 h |
+| **Pruebas automatizadas (unitarias + widget), documentación y APK release** | Alta | 1.00 h |
+| **Total Estimado Fase 2** | | **5.00 h** |
 
 ---
 
