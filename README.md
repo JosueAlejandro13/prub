@@ -1,9 +1,5 @@
 # Multiverse
 
-Aplicación móvil desarrollada en **Flutter & Dart** para la resolución del reto técnico de **MADD SYSTEMS S.A. DE C.V.**
-
----
-
 ## Descripción del Proyecto
 
 **Multiverse** permite a los investigadores consultar información de personajes de la API de Rick and Morty, realizar búsquedas ágiles con filtros, conservar personajes en su registro de misión para consulta offline y operar en dispositivos compartidos manteniendo sus registros totalmente aislados mediante su número de celular.
