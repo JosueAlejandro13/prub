@@ -1,10 +1,4 @@
 # Plan de Trabajo y Bitácora Técnica
-
-**Proyecto:** Multiverse (Exploradores del Multiverso)  
-**Organización Evaluadora:** MADD SYSTEMS S.A. DE C.V.  
-**Candidato:** Desarrollador de Aplicaciones Móviles  
-**Tecnología:** Flutter & Dart  
-
 ---
 
 ## 1. Plan Inicial
