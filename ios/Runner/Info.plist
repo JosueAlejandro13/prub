@@ -26,6 +26,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Multiverse necesita tu ubicación para registrar dónde ocurrió el hallazgo en campo.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Multiverse necesita acceso a la cámara para capturar evidencia fotográfica del hallazgo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Multiverse necesita acceso a tus fotos para anexar evidencia guardada en el dispositivo.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

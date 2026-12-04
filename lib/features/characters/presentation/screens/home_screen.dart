@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/presentation/screens/profile_screen.dart';
+import '../../../findings/presentation/providers/findings_provider.dart';
+import '../../../findings/presentation/screens/findings_screen.dart';
 import '../providers/character_di_providers.dart';
 import '../providers/character_list_provider.dart';
 import '../providers/saved_characters_provider.dart';
@@ -46,6 +48,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final characterState = ref.watch(characterListProvider);
     final savedCharacters = ref.watch(savedCharactersProvider);
+    final findings = ref.watch(findingsProvider);
     final isConnectedAsync = ref.watch(connectivityStreamProvider);
     final isOffline = isConnectedAsync.value == false || characterState.isOffline;
 
@@ -128,6 +131,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ],
           ),
           const SavedMissionsScreen(),
+          const FindingsScreen(),
           const ProfileScreen(),
         ],
       ),
@@ -159,6 +163,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: const Icon(Icons.bookmark_rounded, color: AppTheme.primaryDark),
             ),
             label: 'Mis Misiones',
+          ),
+          NavigationDestination(
+            icon: Badge(
+              label: Text('${findings.length}'),
+              isLabelVisible: findings.isNotEmpty,
+              backgroundColor: AppTheme.primaryGreen,
+              textColor: Colors.white,
+              child: const Icon(Icons.add_location_alt_outlined, color: AppTheme.textMuted),
+            ),
+            selectedIcon: Badge(
+              label: Text('${findings.length}'),
+              isLabelVisible: findings.isNotEmpty,
+              backgroundColor: AppTheme.primaryGreen,
+              textColor: Colors.white,
+              child: const Icon(Icons.add_location_alt_rounded, color: AppTheme.primaryDark),
+            ),
+            label: 'Hallazgos',
           ),
           const NavigationDestination(
             icon: Icon(Icons.person_outline_rounded, color: AppTheme.textMuted),

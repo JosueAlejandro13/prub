@@ -4,12 +4,25 @@ import 'package:path/path.dart' as p;
 /// Administrador de la base de datos SQLite con aislamiento multi-usuario
 class DatabaseHelper {
   static const String _dbName = 'multiverse_explorers.db';
-  static const int _dbVersion = 3;
+  static const int _dbVersion = 4;
 
   static Database? _database;
+  final String? dbPathOverride;
+  Database? _overrideDatabase;
+
+  DatabaseHelper({this.dbPathOverride});
 
   /// Retorna la instancia de la base de datos garantizando que las tablas existan
   Future<Database> get database async {
+    if (dbPathOverride != null) {
+      if (_overrideDatabase != null) {
+        await _createTables(_overrideDatabase!);
+        return _overrideDatabase!;
+      }
+      _overrideDatabase = await _initDatabase(customPath: dbPathOverride);
+      return _overrideDatabase!;
+    }
+
     if (_database != null) {
       await _createTables(_database!);
       return _database!;
@@ -19,9 +32,14 @@ class DatabaseHelper {
   }
 
   /// Inicializa la base de datos SQLite y crea las tablas
-  Future<Database> _initDatabase() async {
-    final dbPath = await getDatabasesPath();
-    final path = p.join(dbPath, _dbName);
+  Future<Database> _initDatabase({String? customPath}) async {
+    final String path;
+    if (customPath != null) {
+      path = customPath;
+    } else {
+      final dbPath = await getDatabasesPath();
+      path = p.join(dbPath, _dbName);
+    }
 
     final db = await openDatabase(
       path,
@@ -101,6 +119,31 @@ class DatabaseHelper {
         value TEXT NOT NULL
       )
     ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS field_findings (
+        id TEXT PRIMARY KEY,
+        user_phone TEXT NOT NULL,
+        character_id INTEGER NOT NULL,
+        character_name TEXT NOT NULL,
+        character_status TEXT NOT NULL,
+        character_species TEXT NOT NULL,
+        character_image TEXT NOT NULL,
+        notes TEXT,
+        latitude REAL,
+        longitude REAL,
+        accuracy REAL,
+        location_status TEXT NOT NULL,
+        photo_path TEXT,
+        photo_status TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_field_findings_user_created
+      ON field_findings (user_phone, created_at DESC)
+    ''');
   }
 
   /// Guarda una configuración en la base local SQLite
@@ -133,6 +176,10 @@ class DatabaseHelper {
 
   /// Cierra la base de datos
   Future<void> close() async {
+    if (_overrideDatabase != null) {
+      await _overrideDatabase!.close();
+      _overrideDatabase = null;
+    }
     final db = _database;
     if (db != null) {
       await db.close();

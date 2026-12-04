@@ -77,6 +77,87 @@
 * **Dificultad:** Dispositivos compartidos que cambian de manos.
   * **Solución:** Se agregó un botón visible para "Cambiar de Investigador" en la barra superior que limpia la sesión en el almacenamiento seguro y recarga el estado de Riverpod sin eliminar los datos locales de cada investigador en SQLite.
 
-### 2.4 Pendientes y Mejoras Futuras
-* **Descarga offline de imágenes en disco:** Actualmente se utiliza `cached_network_image`. En una siguiente iteración se podría almacenar el archivo binario o Base64 directamente en el almacenamiento de la aplicación para visualización de fotos incluso tras un reinicio total de caché del sistema operativo.
+### 2.4 Pendientes y Mejoras Futuras (Fase 1)
+* **Descarga offline de imágenes en disco:** Resuelto para evidencias de campo en Fase 2 mediante copia interna con `path_provider`.
 * **Sincronización remota bidireccional:** Añadir sincronización contra un backend propio cuando se habilite infraestructura de servidor.
+
+---
+
+## 3. Plan de la Fase 2 · Registro de Hallazgos en Campo
+
+### 3.1 Problemas Identificados en la Fase 2
+1. **Ausencia de georreferencia y evidencia fotográfica por hallazgo:** Los investigadores podían guardar personajes con notas generales, pero no documentar dónde ni cuándo ocurrió cada encuentro en campo con fotografía real.
+2. **Restricciones y estados cambiantes del dispositivo:** El acceso a ubicación o cámara puede ser denegado temporal o permanentemente, los servicios GPS pueden estar apagados o cambiar mientras la app está en segundo plano, y el usuario puede cancelar cámara o galería en cualquier momento.
+3. **Volatilidad de archivos temporales y desconexión prolongada:** Las fotos capturadas o seleccionadas desde caché temporal pueden eliminarse al reiniciar; además, en expediciones sin red los hallazgos deben seguir disponibles y estrictamente aislados por investigador en dispositivos compartidos.
+
+### 3.2 Matriz de Tareas, Prioridad y Estimación (Fase 2)
+
+| Tarea | Prioridad | Estimación |
+| :--- | :---: | :---: |
+| **Dependencias y permisos mínimos Android/iOS** (`geolocator`, `image_picker`, `permission_handler`, `path_provider`) | Alta | 0.75 h |
+| **Migración SQLite v4 (`field_findings`) y copia persistente de fotografías** | Alta | 1.50 h |
+| **Servicios de ubicación, cámara/galería y motor de contingencias** | Alta | 1.50 h |
+| **UI de registro, historial y detalle de hallazgos + observador de ciclo de vida** | Alta | 1.75 h |
+| **Pruebas automatizadas (unitarias + widget), documentación y APK release** | Alta | 1.50 h |
+| **Total Estimado Fase 2** | | **7.00 h** |
+
+---
+
+## 4. Bitácora de Desarrollo (Fase 2)
+
+### 4.1 Tareas Realizadas
+1. **Configuración de paquetes y permisos mínimos:** Se agregaron `geolocator`, `image_picker`, `permission_handler` y `path_provider` en `pubspec.yaml`. En `AndroidManifest.xml` se declararon únicamente `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` y `CAMERA` (con `required="false"`), evitando permisos de ubicación en segundo plano o almacenamiento amplio innecesario.
+2. **Persistencia multi-inquilino en SQLite (v4) y almacenamiento de fotos:**
+   - Se creó la tabla `field_findings` en `DatabaseHelper` con índice `idx_field_findings_user_created` y partición estricta por `user_phone`.
+   - Se implementó `FindingPhotoStorageService` para copiar cada foto capturada o elegida hacia `ApplicationDocumentsDirectory/findings/<user_phone>/`, evitando pérdida al reiniciar o al limpiarse la caché del sistema operativo.
+3. **Servicios desacoplados con contingencias:**
+   - `LocationService` (`LocationPlatformAdapter`): verifica GPS activo antes de pedir permiso, distingue `denied` vs `permanentlyDenied`, aplica `timeout` de 12 s con respaldo a `getLastKnownPosition()` y expone accesos a Ajustes.
+   - `MediaService` (`MediaPlatformAdapter`): solicita permiso de cámara solo al presionar **Tomar foto**, usa el selector nativo del sistema para **Galería** y maneja cancelaciones (`null`) y `PlatformException` sin cierres inesperados.
+4. **Interfaz de campo y ciclo de vida:**
+   - `CreateFindingScreen`: captura inicial al entrar, botones de contingencia ("Activar ubicación", "Abrir Ajustes", "Reintentar GPS"), selección entre cámara y galería, guardado permitido aun bajo contingencias (registrando `location_status` y `photo_status`), y `WidgetsBindingObserver` para re-evaluar permisos automáticamente al regresar de Ajustes (`AppLifecycleState.resumed`).
+   - `FindingsScreen` y `FindingDetailScreen`: nueva pestaña **Hallazgos** en `HomeScreen` con selector offline de personajes (desde misiones guardadas y caché local), vista de fotografía local (`Image.file`) y borrado seguro restringido al investigador activo.
+   - Integración directa en `CharacterDetailScreen` mediante el botón **REGISTRAR HALLAZGO EN CAMPO**.
+
+### 4.2 Decisiones Técnicas Clave
+* **Snapshot del personaje en `field_findings`:** Guardar `character_name`, `character_status`, `character_species` y `character_image` junto al hallazgo garantiza que el reporte se muestre íntegro tras reiniciar sin internet, incluso si la caché general cambia.
+* **Degradación elegante sin bloqueo:** Si el GPS está desactivado o el permiso de cámara/ubicación fue rechazado, el investigador recibe orientación clara y puede seguir guardando el hallazgo registrando el motivo de contingencia.
+* **Adaptadores inyectables en servicios:** Desacoplar `Geolocator` y `ImagePicker`/`Permission` detrás de interfaces permitió cubrir todos los escenarios de error, timeout y denegación mediante pruebas automatizadas reproducibles.
+
+### 4.3 Dificultades y Soluciones
+* **Dificultad:** Las rutas devueltas por cámara o selector de archivos pueden apuntar a directorios temporales de caché que el sistema operativo borra tras reinicios.
+  * **Solución:** `FindingRepositoryImpl` delega en `FindingPhotoStorageService` para copiar la imagen al directorio privado de documentos de la aplicación antes de guardar la ruta en SQLite, y elimina el archivo cuando el investigador borra su hallazgo.
+* **Dificultad:** Si el investigador habilita permisos o activa el GPS en Ajustes del sistema y regresa a la app, la pantalla anterior quedaba con el mensaje viejo.
+  * **Solución:** `CreateFindingScreen` implementa `WidgetsBindingObserver` y al recibir `AppLifecycleState.resumed` re-verifica silenciosamente permisos y GPS, disparando la captura de coordenadas automáticamente si ya fueron habilitados.
+
+### 4.4 Pendientes y Mejoras Futuras (Fase 2)
+* **Sincronización remota de hallazgos y evidencias:** Subir hallazgos locales a un backend cuando exista conectividad y API de servidor.
+* **Compresión/miniaturas dedicadas:** Generar thumbnails separados si el volumen de fotografías de campo crece considerablemente.
+
+---
+
+## 5. Pruebas Realizadas (Fase 2)
+
+### 5.1 Suite Automatizada Ejecutada (`flutter test` y `flutter analyze`)
+* **Análisis estático (`flutter analyze`):** Sin advertencias ni errores.
+* **Persistencia y aislamiento SQLite (`test/unit/field_finding_repository_test.dart`):**
+  * Serialización/reconstrucción de estados capturados y estados de contingencia (`service_disabled`, `cancelled`).
+  * Copia persistente de fotografía en disco interno y verificación de disponibilidad tras eliminar el archivo temporal original.
+  * Aislamiento multi-investigador: los hallazgos del investigador A no son visibles ni eliminables por el investigador B.
+* **Contingencias de ubicación y cámara (`test/unit/findings_services_test.dart`):**
+  * Captura exitosa con permiso concedido y GPS activo.
+  * GPS desactivado (`serviceDisabled`) sin disparar solicitudes innecesarias.
+  * Permiso denegado temporalmente (`denied`) y bloqueado permanentemente (`permanentlyDenied`).
+  * `TimeoutException` con fallback a `getLastKnownPosition()` y estado `unavailable` sin caché.
+  * Re-verificación de cambio de permiso al volver de Ajustes (`checkAccessState()`).
+  * Cancelación en cámara y en galería (`MediaOutcome.cancelled`) y captura de `PlatformException` sin cierres inesperados.
+* **Pruebas de flujo UI (`test/widget/findings_flow_test.dart`):**
+  * Guardado completo en `CreateFindingScreen` bajo GPS desactivado y cancelación de cámara.
+  * Visualización de accesos a Ajustes ante permisos bloqueados permanentemente.
+  * Aislamiento visual por investigador en `FindingsScreen`.
+
+### 5.2 Matriz de Verificación en Dispositivo / Emulador Android
+1. **Permisos aceptados:** Al abrir "Registrar hallazgo en campo" por primera vez, aceptar ubicación y luego pulsar "Tomar foto" aceptando cámara -> captura latitud/longitud real, precisión y fotografía persistida.
+2. **Permiso denegado y cambio posterior en Ajustes:** Rechazar ubicación/cámara ("No permitir" dos veces en Android) -> aparece botón "Abrir Ajustes"; habilitar permiso en Ajustes del sistema y regresar a la app -> la app detecta el cambio en `resumed` y actualiza/captura sin reiniciar.
+3. **Ubicación desactivada:** Apagar el interruptor de Ubicación del teléfono -> muestra "Sin GPS (ubicación apagada)" con botón "Activar ubicación" y permite guardar bajo contingencia sin crashear.
+4. **Cancelaciones:** Abrir cámara o galería y presionar el botón Atrás/Cancelar -> conserva cualquier foto previa, informa la cancelación y permite continuar.
+5. **Recuperación offline y multi-investigador:** Activar Modo Avión, cerrar por completo la app y volver a abrirla -> la sesión permanece activa, la pestaña **Hallazgos** muestra coordenadas, fecha, notas y foto local (`Image.file`); al cambiar de investigador en Perfil, se muestran únicamente los hallazgos del nuevo número celular.

@@ -18,6 +18,7 @@ Aplicación móvil desarrollada en **Flutter & Dart** para la resolución del re
 * **Base de Datos Local:** `sqflite` + `path` + `sqflite_common_ffi` (para testing)
 * **Consumo de API:** `dio`
 * **Caché de Imágenes:** `cached_network_image`
+* **Ubicación, Evidencia y Permisos (Fase 2):** `geolocator`, `image_picker`, `permission_handler`, `path_provider`
 * **Detección de Conectividad:** `connectivity_plus`
 * **Notificaciones Flotantes:** `top_snackbar_flutter` (Píldoras adaptativas estilo Apple)
 * **Criptografía:** `crypto` (sha256 para tokens de sesión)
@@ -41,10 +42,14 @@ lib/
 │   │   ├── data/         # Repositorio con Secure Storage y cifrado de token
 │   │   ├── domain/       # Entidad Researcher y contratos
 │   │   └── presentation/ # Riverpod notifier y pantalla de acceso
-│   └── characters/       # Módulo de personajes y misiones
-│       ├── data/         # DataSources (API pública + SQLite local) y modelos
-│       ├── domain/       # Entidades y contratos de repositorio
-│       └── presentation/ # Notifiers, pantallas (Explorar, Detalle, Misiones) y widgets
+│   ├── characters/       # Módulo de personajes y misiones
+│   │   ├── data/         # DataSources (API pública + SQLite local) y modelos
+│   │   ├── domain/       # Entidades y contratos de repositorio
+│   │   └── presentation/ # Notifiers, pantallas (Explorar, Detalle, Misiones) y widgets
+│   └── findings/         # Módulo Fase 2: Hallazgos en campo
+│       ├── data/         # SQLite (field_findings), ubicación, cámara/galería y almacenamiento de fotos
+│       ├── domain/       # Entidad FieldFinding y contrato FindingRepository
+│       └── presentation/ # Notifier reactivo y pantallas de registro, listado y detalle
 └── main.dart             # Punto de entrada y orquestador de sesión
 ```
 
@@ -75,8 +80,31 @@ lib/
 7. **Perfil de Investigador & Tema Dinámico:**
    * Credencial editable (nombre, rango, dimensión y notas) guardada en SQLite.
    * Conmutador dinámico de Tema Claro / Tema Oscuro.
-8. **Pruebas Automatizadas Rigurosas:**
-   * Suite de 15 pruebas unitarias que validan serialización de modelos, fallback offline del repositorio y aislamiento multi-inquilino en SQLite (`sqflite_common_ffi`).
+8. **Registro de Hallazgos en Campo (Fase 2):**
+   * Captura de ubicación real del dispositivo (latitud, longitud y precisión) al documentar un hallazgo vinculado a un personaje.
+   * Evidencia fotográfica tomada desde cámara o seleccionada de la galería, copiada al almacenamiento interno de la app para sobrevivir a reinicios sin internet.
+   * Manejo integral de contingencias: permisos denegados temporal o permanentemente, ubicación del dispositivo apagada, cambios de permisos en Ajustes al volver a la app y cancelaciones de cámara/galería sin cierres inesperados.
+   * Historial de hallazgos en pestaña dedicada **Hallazgos** aislado por número celular del investigador.
+9. **Pruebas Automatizadas Rigurosas:**
+   * Suite de pruebas unitarias y de widget que validan serialización, fallback offline, aislamiento multi-inquilino en SQLite (`sqflite_common_ffi`), servicios de ubicación/cámara y flujo completo de hallazgos bajo contingencias.
+
+---
+
+## Cómo Probar la Funcionalidad de Fase 2
+
+1. **Registro normal (con permisos concedidos):**
+   * Inicia sesión con un número celular (ej. `5511111111`, código `1234`).
+   * Abre cualquier personaje y pulsa **REGISTRAR HALLAZGO EN CAMPO** (o entra a la pestaña **Hallazgos** y toca **Nuevo hallazgo**).
+   * Concede el permiso de ubicación al solicitarlo, adjunta una fotografía con **Tomar foto** o **Galería**, agrega observaciones y guarda.
+2. **Permisos denegados y cambio en Ajustes:**
+   * Rechaza el permiso de ubicación o cámara; verifica que la app informa el estado sin cerrarse, ofrece reintentar y permite guardar bajo contingencia.
+   * Si el permiso queda bloqueado permanentemente, pulsa **Abrir Ajustes**, habilita el permiso en Android y vuelve a la app: el estado se actualizará automáticamente.
+3. **Ubicación desactivada y cancelaciones:**
+   * Desactiva la ubicación del dispositivo y entra a registrar un hallazgo -> verás el aviso con botón **Activar ubicación** y podrás guardar sin coordenadas.
+   * Abre cámara o galería y cancela con Atrás -> la app conserva cualquier imagen previa sin errores.
+4. **Persistencia offline y aislamiento multi-investigador:**
+   * Activa Modo Avión, cierra la app por completo y vuelve a abrirla -> en **Hallazgos** seguirán visibles tus reportes con coordenadas, fecha, notas y fotografía local.
+   * Desde **Perfil**, cierra sesión e ingresa con otro número celular (ej. `5522222222`): los hallazgos del primer investigador no serán visibles ni modificables.
 
 ---
 

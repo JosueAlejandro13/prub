@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../findings/presentation/providers/findings_provider.dart';
+import '../../../findings/presentation/screens/create_finding_screen.dart';
 import '../../domain/entities/character.dart';
 import '../providers/saved_characters_provider.dart';
 
@@ -201,6 +203,69 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryGreen,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildInfoCard(
+              title: 'Registro de Hallazgos en Campo',
+              children: [
+                Text(
+                  'Documenta dónde encontraste a ${widget.character.name} con ubicación real y evidencia fotográfica disponible incluso sin internet.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.subtextColor(context),
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Builder(
+                  builder: (context) {
+                    final characterFindingsCount = ref
+                        .watch(findingsProvider)
+                        .where((f) => f.characterId == widget.character.id)
+                        .length;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        characterFindingsCount == 0
+                            ? 'Sin hallazgos registrados para este personaje aún.'
+                            : 'Hallazgos registrados por ti: $characterFindingsCount',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppTheme.portalGreen
+                              : AppTheme.primaryDark,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => CreateFindingScreen(character: widget.character),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.add_location_alt_rounded),
+                  label: const Text(
+                    'REGISTRAR HALLAZGO EN CAMPO',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).brightness == Brightness.dark
+                        ? AppTheme.portalGreen
+                        : AppTheme.primaryDark,
+                    side: BorderSide(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppTheme.portalGreen
+                          : AppTheme.primaryGreen,
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
